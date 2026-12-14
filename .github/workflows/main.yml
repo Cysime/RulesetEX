@@ -1,37 +1,44 @@
-name: "Download External Rulesets & Generate Clash Domainset"
+name: "Scheduled Deploy & Build Verification"
 
 on:
   workflow_dispatch:
   schedule:
-  - cron: "0 2 * * *"
+    - cron: "0 2 * * *"
   push:
-    paths:
-      - 'Artifacts/Snippet/Domainset/**.conf'
-      - '!Artifacts/Snippet/Domainset/Clash/**'
+    branches:
+      - main
+  pull_request:
+
 jobs:
-  download_file:
-    name: Download External Rulesets
+  trigger_deploy:
+    name: Trigger Scheduled Deploy Hook
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out current commit
+      - name: Trigger Deploy Hook (Vercel / Cloudflare Pages)
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::Missing repository secret DEPLOY_HOOK_URL. Create a Deploy Hook in Vercel or Cloudflare Pages and save it as DEPLOY_HOOK_URL."
+            exit 1
+          fi
+          curl -fsSL -X POST "$DEPLOY_HOOK_URL"
+          echo ""
+          echo "Deploy hook triggered successfully."
+
+  verify_build:
+    name: Verify Ruleset Sync & Static Build
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          token: ${{ secrets.PAT }}
+          node-version: "22"
 
-      - name: Download external files
-        run: |
-            curl https://a.dove.isdumb.one/pihole.txt > Artifacts/External/adobe.conf
-            curl https://raw.githubusercontent.com/Loyalsoldier/surge-rules/refs/heads/release/gfw.txt > Artifacts/External/gfw.conf
-            curl https://raw.githubusercontent.com/misakaio/chnroutes2/refs/heads/master/chnroutes.txt > Artifacts/External/direct_ip.conf
-            curl https://core.telegram.org/resources/cidr.txt > Artifacts/External/telegram_ip.conf
-
-      - name: Generate new files
-        run: |
-            chmod a+x clash_domainset.sh
-            ./clash_domainset.sh Artifacts/External Artifacts/External/Clash conf
-            ./clash_domainset.sh Artifacts/Snippet/Domainset Artifacts/Snippet/Domainset/Clash conf
-
-      - name: Commit Changes
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          token: ${{ secrets.PAT }}
+      - name: Run full build (sync external + build static site)
+        run: npm run build

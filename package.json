@@ -1,21 +1,19 @@
 {
-	"name": "build",
-	"version": "1.0.0",
-	"description": "",
-	"main": "build.js",
-	"type": "module",
-	"scripts": {
-		"build": "node build.ts",
-		"test": "echo \"Error: no test specified\" && exit 1"
-	},
-	"devDependencies": {
-		"@types/node": "^22.7.9",
-		"pnpm": "^8.0.0",
-		"ts-node": "^10.9.2",
-		"typescript": "^5.6.3"
-	},
-	"keywords": [],
-	"dependencies": {
-		"build": "file:"
-	}
+  "name": "ruleset-ex",
+  "version": "2.0.0",
+  "description": "Cysime's Ruleset EXtended",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "sync:external": "node scripts/sync-external.ts",
+    "sync:rulesets": "node scripts/domainset.ts",
+    "build:local": "node build.ts",
+    "build": "node scripts/sync-external.ts && node build.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.9",
+    "typescript": "^5.6.3"
+  }
 }

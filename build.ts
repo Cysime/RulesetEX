@@ -1,7 +1,8 @@
 /** @format */
 
 import path from "node:path";
-import { promises as fs, Dirent } from "node:fs";
+import { promises as fs, type Dirent } from "node:fs";
+import { copyDir, syncRulesetsToArtifacts } from "./scripts/domainset.ts";
 
 // ── Configuration ─────────────────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ const ALLOWED_EXTENSIONS = [".sgmodule", ".list", ".txt", ".conf"];
 const MODULE_EXTENSIONS = [".sgmodule"];
 
 /** Only directories with these names are descended into */
-const ALLOWED_DIRECTORIES = ["Clash", "Surge", "Beta", "Snippet", "External", "Domainset", "Classic"];
+const ALLOWED_DIRECTORIES = ["Clash", "Surge", "Beta", "Snippet", "External", "Domainset", "Classic", "Modules"];
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 
@@ -41,23 +42,6 @@ const prioritySorter = (a: Dirent, b: Dirent): number => {
     }
     return a.name.localeCompare(b.name);
 };
-
-/** Recursively copy a directory tree */
-async function copyDir(src: string, dest: string): Promise<void> {
-    await fs.mkdir(dest, { recursive: true });
-    const entries = await fs.readdir(src, { withFileTypes: true });
-    await Promise.all(
-        entries.map(async (entry) => {
-            const srcPath  = path.join(src, entry.name);
-            const destPath = path.join(dest, entry.name);
-            if (entry.isDirectory()) {
-                await copyDir(srcPath, destPath);
-            } else {
-                await fs.copyFile(srcPath, destPath);
-            }
-        })
-    );
-}
 
 // ── Tree builder ──────────────────────────────────────────────────────────────
 
@@ -172,23 +156,27 @@ ${js}
 async function build(): Promise<void> {
     console.log("🔨 Building…");
 
-    // 1. Ensure output directory exists
+    // 1. Sync handwritten Rulesets/ → Artifacts/ and generate Snippet Clash domainsets
+    await syncRulesetsToArtifacts(ROOT_DIR);
+
+    // 2. Recreate clean output directory
+    await fs.rm(OUTPUT_DIR, { recursive: true, force: true });
     await fs.mkdir(OUTPUT_DIR, { recursive: true });
 
-    // 2. Read source CSS and JS (fail fast if missing)
+    // 3. Read source CSS and JS (fail fast if missing)
     const [css, js] = await Promise.all([
         fs.readFile(path.join(SRC_DIR, "style.css"), "utf8"),
         fs.readFile(path.join(SRC_DIR, "app.js"), "utf8"),
     ]);
 
-    // 3. Copy all Artifacts → public/ preserving folder structure
+    // 4. Copy all Artifacts → public/ preserving folder structure
     console.log("📁 Copying Artifacts → public/…");
     await copyDir(RAW_DIR, OUTPUT_DIR);
 
-    // 4. Walk Artifacts to build the file-tree HTML fragment
+    // 5. Walk Artifacts to build the file-tree HTML fragment
     const tree = await walk(RAW_DIR, "");
 
-    // 5. Generate and write index.html (written last so it always wins)
+    // 6. Generate and write index.html (written last so it always wins)
     const html = generateHtml(tree, css, js);
     await fs.writeFile(path.join(OUTPUT_DIR, "index.html"), html, "utf8");
 

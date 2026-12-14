@@ -1,6 +1,8 @@
 *.py
 *.yml
+.DS_Store
 node_modules
+Artifacts
 public
 dist
 pnpm-lock.yaml
