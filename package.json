@@ -4,7 +4,7 @@
   "description": "Cysime's Ruleset EXtended",
   "type": "module",
   "engines": {
-    "node": ">=22.18.0"
+    "node": "26.x"
   },
   "scripts": {
     "sync:external": "node scripts/sync-external.ts",
