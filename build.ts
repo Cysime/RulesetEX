@@ -18,13 +18,13 @@ const SURGE_ICON_URL =
     "https://raw.githubusercontent.com/xream/scripts/refs/heads/main/scriptable/surge/surge-transparent.png";
 
 /** Only files with these extensions are listed in the HTML */
-const ALLOWED_EXTENSIONS = [".sgmodule", ".list", ".txt", ".conf"];
+const ALLOWED_EXTENSIONS = [".sgmodule", ".list", ".txt", ".conf", ".json"];
 
 /** Files ending with these extensions get a Surge one-click import button */
 const MODULE_EXTENSIONS = [".sgmodule"];
 
 /** Only directories with these names are descended into */
-const ALLOWED_DIRECTORIES = ["Clash", "Surge", "Beta", "Snippet", "External", "Domainset", "Classic", "Modules"];
+const ALLOWED_DIRECTORIES = ["Clash", "Surge", "Singbox", "Beta", "Snippet", "External", "Domainset", "Classic", "Modules"];
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 

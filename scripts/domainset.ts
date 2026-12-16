@@ -3,6 +3,7 @@
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { convertDirectoryToSingbox } from "./singbox.ts";
 
 /**
  * Convert a Surge DOMAIN-SET file into Clash domain-set format:
@@ -128,11 +129,21 @@ export async function syncRulesetsToArtifacts(rootDir: string): Promise<void> {
     // Copy manual sources into Artifacts/
     await copyDir(rulesetsDir, artifactsDir);
 
-    // Convert Snippet/Domainset/*.conf -> Snippet/Domainset/Clash/*.conf
+    // Convert Snippet/Domainset/*.conf -> Snippet/Domainset/Clash/*.conf & Singbox/*.json
     const domainsetDir = path.join(artifactsDir, "Snippet", "Domainset");
     const clashDir = path.join(domainsetDir, "Clash");
-    const count = await convertDirectoryToClash(domainsetDir, clashDir, ".conf");
-    console.log(`🔁 Synced Rulesets/ → Artifacts/ (${count} Clash domainsets generated)`);
+    const domainsetSingboxDir = path.join(domainsetDir, "Singbox");
+    const classicDir = path.join(artifactsDir, "Snippet", "Classic");
+    const classicSingboxDir = path.join(classicDir, "Singbox");
+
+    const [clashCount, sbDomainCount, sbClassicCount] = await Promise.all([
+        convertDirectoryToClash(domainsetDir, clashDir, ".conf"),
+        convertDirectoryToSingbox(domainsetDir, domainsetSingboxDir, "domainset", ".conf"),
+        convertDirectoryToSingbox(classicDir, classicSingboxDir, "classic", ".conf"),
+    ]);
+    console.log(
+        `🔁 Synced Rulesets/ → Artifacts/ (${clashCount} Clash domainsets, ${sbDomainCount + sbClassicCount} sing-box JSONs generated)`
+    );
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
